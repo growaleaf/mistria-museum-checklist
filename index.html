@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fields of Mistria: Museum Donation Checklist &amp; Finder</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"], select {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    flex: 1 1 160px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  td.check {
+    text-align: center;
+    width: 36px;
+  }
+  tr.done td {
+    color: var(--muted);
+  }
+  tr.done td.name {
+    text-decoration: line-through;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .reset-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .toggle-row input { width: auto; }
+  .not-source {
+    color: var(--muted);
+    font-style: italic;
+  }
+  .progress-bar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-bar-fill {
+    background: var(--accent);
+    height: 100%;
+  }
+  .progress-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .progress-item .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fields of Mistria: Museum Donation Checklist &amp; Finder</h1>
+  <p class="sub">All 409 museum donations: name, section, set, season, weather, time, where to find it, how to get it. Search or filter to find one fast, and tick it off as you donate it. Ticks are saved only in this browser (no accounts, no network).</p>
+
+  <div class="panel">
+    <h2>Progress</h2>
+    <div class="progress-grid" id="progress-grid"></div>
+    <div class="controls" style="margin-top: 14px;">
+      <div style="flex: 0 0 auto;">
+        <button type="button" class="reset-btn" id="clear-progress-btn">Clear all ticks</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>All donations</h2>
+    <div class="controls">
+      <div style="flex: 1 1 100%;">
+        <label for="search-input">Search by name</label>
+        <input type="text" id="search-input" placeholder="e.g. Clay">
+      </div>
+    </div>
+    <div class="controls">
+      <div>
+        <label for="filter-section">Section</label>
+        <select id="filter-section">
+          <option value="">Any section</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-set">Set</label>
+        <select id="filter-set">
+          <option value="">Any set</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-season">Season</label>
+        <select id="filter-season">
+          <option value="">Any season</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-weather">Weather</label>
+        <select id="filter-weather">
+          <option value="">Any weather</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-time">Time</label>
+        <select id="filter-time">
+          <option value="">Any time</option>
+        </select>
+      </div>
+    </div>
+    <div class="controls" style="margin-top: 8px;">
+      <div class="toggle-row">
+        <input type="checkbox" id="hide-done">
+        <label for="hide-done" style="margin: 0;">Hide donations already ticked</label>
+      </div>
+      <div style="flex: 0 0 auto; align-self: flex-end;">
+        <button type="button" class="reset-btn" id="table-reset-btn">Reset filters</button>
+      </div>
+    </div>
+    <table id="donation-table">
+      <thead>
+        <tr>
+          <th class="check">✓</th>
+          <th class="num" data-key="num">#<span class="arrow"></span></th>
+          <th data-key="name">Name<span class="arrow"></span></th>
+          <th data-key="section">Section<span class="arrow"></span></th>
+          <th data-key="set">Set<span class="arrow"></span></th>
+          <th data-key="season">Season<span class="arrow"></span></th>
+          <th data-key="weather">Weather<span class="arrow"></span></th>
+          <th data-key="time">Time<span class="arrow"></span></th>
+          <th>Where to Find It</th>
+          <th>How to Get It</th>
+        </tr>
+      </thead>
+      <tbody id="donation-tbody"></tbody>
+    </table>
+    <div id="donation-empty" class="empty" style="display:none;">No donations match this filter combination.</div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: bloxodes.com, "Fields of Mistria Museum Donations" (https://bloxodes.com/wiki/fields-of-mistria/museum-donations). Fetched 2026-12-07.</p>
+    <p>409 donations parsed: Archaeology 110, Fish 109, Flora 95, Insects 95 (sums to 409, 0 parse anomalies). "Where to Find It" is on the source page for 375 of the 409 donations; the other 34 show the source's own "-" and are displayed here as "not in source" rather than guessed.</p>
+    <p>Single source; verify in game.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var STORAGE_KEY = "mistria-museum-donations-v1";
+
+  function uniqueSorted(arr) {
+    return Array.from(new Set(arr)).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function loadTicked() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === "object") ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveTicked() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ticked));
+    } catch (e) {
+      // localStorage unavailable; ticks just won't persist across reloads.
+    }
+  }
+
+  var ticked = loadTicked();
+
+  function isDone(d) {
+    return !!ticked[d.num];
+  }
+
+  function appendCell(tr, node, cls) {
+    var td = document.createElement("td");
+    if (cls) td.className = cls;
+    if (typeof node === "string") {
+      td.textContent = node;
+    } else {
+      td.appendChild(node);
+    }
+    tr.appendChild(td);
+  }
+
+  function fieldNode(value) {
+    if (value === null || value === undefined) {
+      var span = document.createElement("span");
+      span.className = "not-source";
+      span.textContent = "not in source";
+      return span;
+    }
+    return document.createTextNode(value);
+  }
+
+  // ---- Progress ----
+
+  var progressGrid = document.getElementById("progress-grid");
+  var clearProgressBtn = document.getElementById("clear-progress-btn");
+
+  var sections = uniqueSorted(DONATIONS.map(function (d) { return d.section; }));
+
+  function renderProgress() {
+    progressGrid.innerHTML = "";
+    var totalDone = DONATIONS.filter(isDone).length;
+    sections.concat(["All"]).forEach(function (section) {
+      var inSection = section === "All" ? DONATIONS : DONATIONS.filter(function (d) { return d.section === section; });
+      var done = section === "All" ? totalDone : inSection.filter(isDone).length;
+      var item = document.createElement("div");
+      item.className = "progress-item";
+      var label = document.createElement("div");
+      label.className = "progress-label";
+      var nameSpan = document.createElement("span");
+      nameSpan.textContent = section;
+      var countSpan = document.createElement("span");
+      countSpan.textContent = done + " / " + inSection.length;
+      label.appendChild(nameSpan);
+      label.appendChild(countSpan);
+      var bar = document.createElement("div");
+      bar.className = "progress-bar";
+      var fill = document.createElement("div");
+      fill.className = "progress-bar-fill";
+      fill.style.width = (inSection.length === 0 ? 0 : (done / inSection.length * 100)) + "%";
+      bar.appendChild(fill);
+      item.appendChild(label);
+      item.appendChild(bar);
+      progressGrid.appendChild(item);
+    });
+  }
+
+  clearProgressBtn.addEventListener("click", function () {
+    ticked = {};
+    saveTicked();
+    renderProgress();
+    renderTable();
+  });
+
+  // ---- All-donations table ----
+
+  var tbody = document.getElementById("donation-tbody");
+  var emptyEl = document.getElementById("donation-empty");
+  var searchInput = document.getElementById("search-input");
+  var filterSection = document.getElementById("filter-section");
+  var filterSet = document.getElementById("filter-set");
+  var filterSeason = document.getElementById("filter-season");
+  var filterWeather = document.getElementById("filter-weather");
+  var filterTime = document.getElementById("filter-time");
+  var hideDone = document.getElementById("hide-done");
+  var resetBtn = document.getElementById("table-reset-btn");
+  var headers = document.querySelectorAll("#donation-table th[data-key]");
+
+  function fillSelect(sel, values) {
+    values.forEach(function (v) {
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      sel.appendChild(opt);
+    });
+  }
+
+  fillSelect(filterSection, sections);
+  fillSelect(filterSet, uniqueSorted(DONATIONS.map(function (d) { return d.set; }).filter(Boolean)));
+  fillSelect(filterSeason, uniqueSorted(DONATIONS.map(function (d) { return d.season; }).filter(Boolean)));
+  fillSelect(filterWeather, uniqueSorted(DONATIONS.map(function (d) { return d.weather; }).filter(Boolean)));
+  fillSelect(filterTime, uniqueSorted(DONATIONS.map(function (d) { return d.time; }).filter(Boolean)));
+
+  var sortKey = "num";
+  var sortDir = 1;
+
+  function currentRows() {
+    var q = searchInput.value.trim().toLowerCase();
+    var section = filterSection.value;
+    var set = filterSet.value;
+    var season = filterSeason.value;
+    var weather = filterWeather.value;
+    var time = filterTime.value;
+
+    var rows = DONATIONS.filter(function (d) {
+      var nameOk = q.length === 0 || d.name.toLowerCase().indexOf(q) !== -1;
+      var sectionOk = !section || d.section === section;
+      var setOk = !set || d.set === set;
+      var seasonOk = !season || d.season === season;
+      var weatherOk = !weather || d.weather === weather;
+      var timeOk = !time || d.time === time;
+      var doneOk = !hideDone.checked || !isDone(d);
+      return nameOk && sectionOk && setOk && seasonOk && weatherOk && timeOk && doneOk;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (typeof av === "string") {
+        return sortDir * av.localeCompare(bv);
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function renderTable() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyEl.style.display = "block";
+      return;
+    }
+    emptyEl.style.display = "none";
+
+    rows.forEach(function (d) {
+      var tr = document.createElement("tr");
+      if (isDone(d)) tr.className = "done";
+
+      var checkTd = document.createElement("td");
+      checkTd.className = "check";
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = isDone(d);
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) {
+          ticked[d.num] = true;
+        } else {
+          delete ticked[d.num];
+        }
+        saveTicked();
+        renderProgress();
+        if (hideDone.checked) {
+          renderTable();
+        } else {
+          tr.className = isDone(d) ? "done" : "";
+        }
+      });
+      checkTd.appendChild(checkbox);
+      tr.appendChild(checkTd);
+
+      appendCell(tr, String(d.num), "num");
+      var nameTd = document.createElement("td");
+      nameTd.className = "name";
+      nameTd.textContent = d.name;
+      tr.appendChild(nameTd);
+      appendCell(tr, d.section);
+      appendCell(tr, d.set);
+      appendCell(tr, d.season);
+      appendCell(tr, d.weather);
+      appendCell(tr, d.time);
+      appendCell(tr, fieldNode(d.where));
+      appendCell(tr, fieldNode(d.howToGet));
+      tbody.appendChild(tr);
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "num" ? 1 : 1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        var arrow = h.querySelector(".arrow");
+        if (arrow) arrow.textContent = "";
+      });
+      th.classList.add("active");
+      var arrow = th.querySelector(".arrow");
+      if (arrow) arrow.textContent = sortDir === 1 ? "↑" : "↓";
+      renderTable();
+    });
+  });
+
+  searchInput.addEventListener("input", renderTable);
+  filterSection.addEventListener("change", renderTable);
+  filterSet.addEventListener("change", renderTable);
+  filterSeason.addEventListener("change", renderTable);
+  filterWeather.addEventListener("change", renderTable);
+  filterTime.addEventListener("change", renderTable);
+  hideDone.addEventListener("change", renderTable);
+  resetBtn.addEventListener("click", function () {
+    searchInput.value = "";
+    filterSection.value = "";
+    filterSet.value = "";
+    filterSeason.value = "";
+    filterWeather.value = "";
+    filterTime.value = "";
+    hideDone.checked = false;
+    renderTable();
+  });
+
+  renderProgress();
+  renderTable();
+})();
+</script>
+</body>
+</html>
